@@ -6,7 +6,7 @@ Relay-FLYX 的 Linux 转发 Agent。Agent 接入面板后，执行面板分配�
 
 在 Relay-FLYX 面板生成 Docker 安装命令。管理员从「服务器」操作，普通用户从「我的服务器」复制命令。Docker 负责服务重启。命令包含该节点的密钥或一次性接入凭证，请勿转发给其他人。
 
-[GitHub Releases](https://github.com/FLYX1024/relay-flyx-agent/releases) 提供 `install.sh`、`gost-amd64`、`gost-arm64` 及各自的 SHA-256 校验文件。原生安装需要 Bash 和 curl。下载并运行该版本的 `bash ./install.sh`，输入面板地址和节点密钥。脚本从 GitHub 校验并安装到当前目录下的 `relay-flyx-agent`，随后进入该目录执行 `./flyx-agent` 启动。
+[GitHub Releases](https://github.com/FLYX233/relay-flyx-agent/releases) 提供 `install.sh`、`gost-amd64`、`gost-arm64` 及各自的 SHA-256 校验文件。原生安装需要 Bash 和 curl。下载并运行该版本的 `bash ./install.sh`，输入面板地址和节点密钥。脚本从 GitHub 校验并安装到当前目录下的 `relay-flyx-agent`，随后进入该目录执行 `./flyx-agent` 启动。
 
 ### 离线安装
 
@@ -31,6 +31,6 @@ cd relay-flyx-agent
 (cd go-gost/x && go test ./...)
 ```
 
-更新主分支的 `VERSION` 会触发 **Release Agent**，也可以在 Actions 手动输入版本号运行该流程。它会发布二进制、校验文件和同版本的多架构镜像。镜像使用 `ghcr.io/flyx1024/relay-flyx-agent/agent`，在 GHCR 包设置中将它设为公开后即可匿名拉取。
+主分支建立后，更新 `VERSION` 会触发 **Release Agent**。恢复仓库后的首次发布可在 Actions 手动输入版本号运行该流程。它会发布二进制、校验文件和同版本的多架构镜像。镜像使用 `ghcr.io/flyx233/relay-flyx-agent/agent`，在 GHCR 包设置中将它设为公开后即可匿名拉取。
 
 源自 [FLYX](https://github.com/kure29/flyx)。许可及第三方声明见 [GPLv3](LICENSE)、[Apache 2.0](LICENSE-APACHE) 和 [NOTICE](NOTICE)。

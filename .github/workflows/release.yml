@@ -20,6 +20,9 @@ concurrency:
 
 jobs:
   checks:
+    # Importing the initial main branch restores source history. Use the
+    # manual trigger to publish the first release in a restored repository.
+    if: github.event_name == 'workflow_dispatch' || !github.event.created
     uses: ./.github/workflows/ci.yml
 
   package:

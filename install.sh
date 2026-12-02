@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-readonly repo=FLYX1024/relay-flyx-agent
+readonly repo=FLYX233/relay-flyx-agent
 PINNED_VERSION=""
 version=${VERSION:-$PINNED_VERSION}
 address=""
