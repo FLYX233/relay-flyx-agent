@@ -1,0 +1,127 @@
+name: Release Agent
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Agent version (for example 3.13.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: checks
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: go-gost/go.sum
+      - name: Resolve and check release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          VERSION="${REQUESTED_VERSION:-$(cat VERSION)}"
+          if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){2}(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "Expected a version such as 3.13.1 or 3.13.1-rc.1." >&2
+            exit 1
+          fi
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Agent version $VERSION has already been released." >&2
+            exit 1
+          fi
+          tag_commit=$(git ls-remote --tags origin "refs/tags/$VERSION" "refs/tags/$VERSION^{}" | tail -1 | cut -f1)
+          if [[ -n "$tag_commit" && "$tag_commit" != "$GITHUB_SHA" ]]; then
+            echo "Tag $VERSION refers to a different commit." >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Install UPX
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/upx.tar.xz" https://github.com/upx/upx/releases/download/v4.2.1/upx-4.2.1-amd64_linux.tar.xz
+          tar -xJf "$RUNNER_TEMP/upx.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/upx-4.2.1-amd64_linux" >> "$GITHUB_PATH"
+      - name: Build and check release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bash .github/scripts/package-agent.sh "$VERSION"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: agent-release
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: agent-release
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c gost-amd64.sha256 gost-arm64.sha256)
+          options=()
+          if [[ "$VERSION" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$VERSION" dist/install.sh dist/gost-{amd64,arm64}{,.sha256} \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Relay-FLYX Agent $VERSION" --generate-notes "${options[@]}"
+
+  image:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: agent-release
+          path: dist
+      - name: Prepare verified binaries
+        run: |
+          (cd dist && sha256sum -c gost-amd64.sha256 gost-arm64.sha256)
+          cp dist/gost-amd64 dist/gost-arm64 go-gost/docker/
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push versioned image
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/agent:$VERSION"
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            --build-arg VERSION="$VERSION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$image" go-gost/docker

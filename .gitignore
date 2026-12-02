@@ -1,0 +1,4 @@
+/dist/
+/go-gost/docker/gost-amd64
+/go-gost/docker/gost-arm64
+device.id
