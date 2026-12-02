@@ -16,10 +16,15 @@ VERSION=3.13.1 bash ./install.sh -a 'https://panel.example.invalid' -s 'test"sec
 test "$("$dir/install/flyx-agent")" = test-agent
 test "$(stat -c %a "$dir/install/config.json")" = 600
 grep -Fx '{"addr":"https://panel.example.invalid","secret":"test\"secret"}' "$dir/install/config.json"
+test "$(stat -c %a "$dir/install/gost.json")" = 600
+grep -Fx '{}' "$dir/install/gost.json"
+printf '{"services":[]}\n' > "$dir/install/gost.json"
 if VERSION=3.13.1 bash ./install.sh -a panel.example.invalid -s another \
   --assets "$dir" --directory "$dir/install"; then
   exit 1
 fi
+grep -Fx '{"services":[]}' "$dir/install/gost.json"
+grep -Fx '{"addr":"https://panel.example.invalid","secret":"test\"secret"}' "$dir/install/config.json"
 printf 'altered\n' > "$dir/$asset"
 if VERSION=3.13.1 bash ./install.sh -a panel.example.invalid -s test \
   --assets "$dir" --directory "$dir/unverified"; then

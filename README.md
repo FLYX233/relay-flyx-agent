@@ -6,7 +6,7 @@ Relay-FLYX 的 Linux 转发 Agent。Agent 接入面板后，执行面板分配�
 
 在 Relay-FLYX 面板生成 Docker 安装命令。管理员从「服务器」操作，普通用户从「我的服务器」复制命令。Docker 负责服务重启。命令包含该节点的密钥或一次性接入凭证，请勿转发给其他人。
 
-[GitHub Releases](https://github.com/FLYX233/relay-flyx-agent/releases) 提供 `install.sh`、`gost-amd64`、`gost-arm64` 及各自的 SHA-256 校验文件。原生安装需要 Bash 和 curl。下载并运行该版本的 `bash ./install.sh`，输入面板地址和节点密钥。脚本从 GitHub 校验并安装到当前目录下的 `relay-flyx-agent`，随后进入该目录执行 `./flyx-agent` 启动。
+[GitHub Releases](https://github.com/FLYX233/relay-flyx-agent/releases) 提供 `install.sh`、`gost-amd64`、`gost-arm64` 及各自的 SHA-256 校验文件。原生安装需要 Bash 和 curl。下载并运行该版本的 `bash ./install.sh`，输入面板地址和节点密钥。脚本校验二进制，并在当前目录下的 `relay-flyx-agent` 中写入 `config.json` 和初始转发配置 `gost.json`。进入该目录后，执行 `./flyx-agent -C ./gost.json` 在前台启动。
 
 ### 离线安装
 
@@ -15,7 +15,7 @@ Relay-FLYX 的 Linux 转发 Agent。Agent 接入面板后，执行面板分配�
 ```sh
 bash ./install.sh --assets "$PWD"
 cd relay-flyx-agent
-./flyx-agent
+./flyx-agent -C ./gost.json
 ```
 
 ### 从旧 Agent 升级

@@ -52,7 +52,8 @@ asset="gost-$arch"
 parent=$(dirname -- "$destination")
 staging=$(mktemp -d "$parent/.relay-flyx-agent.XXXXXX")
 cleanup() {
-  rm -f -- "$staging/$asset" "$staging/$asset.sha256" "$staging/flyx-agent" "$staging/config.json"
+  rm -f -- "$staging/$asset" "$staging/$asset.sha256" "$staging/flyx-agent" \
+    "$staging/config.json" "$staging/gost.json"
   rmdir -- "$staging" 2>/dev/null || true
 }
 trap cleanup EXIT
@@ -80,8 +81,10 @@ json_string() {
 mv -- "$staging/$asset" "$staging/flyx-agent"
 chmod 700 -- "$staging/flyx-agent"
 printf '{"addr":%s,"secret":%s}\n' "$(json_string "$address")" "$(json_string "$secret")" > "$staging/config.json"
+printf '{}\n' > "$staging/gost.json"
 rm -f -- "$staging/$asset.sha256"
-mv -T -- "$staging" "$destination"
+mv -nT -- "$staging" "$destination"
+[[ ! -e "$staging" ]] || fail "目标目录已存在，请选择新的安装目录。"
 trap - EXIT
 printf 'Agent %s 已校验并安装到 %s。\n' "$version" "$destination"
-printf '进入该目录后执行 ./flyx-agent 启动。\n'
+printf '进入该目录后执行 ./flyx-agent -C ./gost.json 在前台启动。\n'
