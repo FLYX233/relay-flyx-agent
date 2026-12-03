@@ -6,14 +6,16 @@ Relay-FLYX 的 Linux 转发 Agent。Agent 接入面板后，执行面板分配�
 
 在 Relay-FLYX 面板生成 Docker 安装命令。管理员从「服务器」操作，普通用户从「我的服务器」复制命令。Docker 负责服务重启。命令包含该节点的密钥或一次性接入凭证，请勿转发给其他人。
 
-[GitHub Releases](https://github.com/FLYX233/relay-flyx-agent/releases) 提供 `install.sh`、`gost-amd64`、`gost-arm64` 及各自的 SHA-256 校验文件。原生安装需要 Bash 和 curl。下载并运行该版本的 `bash ./install.sh`，输入面板地址和节点密钥。脚本校验二进制，并在当前目录下的 `relay-flyx-agent` 中写入 `config.json` 和初始转发配置 `gost.json`。进入该目录后，执行 `./flyx-agent -C ./gost.json` 在前台启动。
+[GitHub Releases](https://github.com/FLYX233/relay-flyx-agent/releases) 提供原生安装脚本、AMD64 和 ARM64 二进制及对应 SHA-256 校验文件。使用面板复制的一键命令，或以 root 下载并运行该版本的 `bash ./install.sh`。脚本会校验二进制，将配置保存在 `/etc/flyx-agent`，启动 systemd 或 OpenRC 服务并设置开机启动。
+
+默认从 `https://gcode.hostcentral.cc` 加速下载，失败时尝试直连 GitHub。可以加 `--mirror https://your-mirror.example` 指定支持 `镜像地址/原始 GitHub URL` 的可信镜像，或通过 `--mirror direct` 直接下载。
 
 ### 离线安装
 
-将对应架构的二进制、校验文件和安装脚本放在同一个目录。安装脚本会自动选择架构。
+把对应架构的二进制、校验文件和安装脚本放在同一个目录，以 root 运行 `bash ./install.sh --assets "$PWD"`。只解包或调试可用以下命令。
 
 ```sh
-bash ./install.sh --assets "$PWD"
+bash ./install.sh --assets "$PWD" --no-start
 cd relay-flyx-agent
 ./flyx-agent -C ./gost.json
 ```
