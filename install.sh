@@ -50,7 +50,9 @@ if [[ "$start" == yes ]]; then
   etc_root=${FLYX_AGENT_ETC_ROOT:-/etc}
   [[ "$etc_root" != /etc || $EUID -eq 0 ]] || fail "请使用 root 账号安装系统服务。"
   destination=${destination:-"$etc_root/flyx-agent"}
-  destination=$(realpath -m -- "$destination")
+  parent=$(cd -- "$(dirname -- "$destination")" && pwd -P) ||
+    fail "请先创建安装目录的上级目录。"
+  destination="${parent%/}/$(basename -- "$destination")"
   [[ "$destination" =~ ^/[a-zA-Z0-9_./-]+$ ]] || fail "服务安装目录不能包含空格或特殊字符。"
   if command -v rc-service >/dev/null && command -v rc-update >/dev/null && [[ -f "$etc_root/alpine-release" ]]; then
     service_manager=openrc
