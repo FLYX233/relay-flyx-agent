@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -154,6 +155,13 @@ func main() {
 		startReporter: func() reporter {
 			return socket.StartWebSocketReporterWithConfig(config.Addr, config.Secret, config.Http, config.Tls, config.Socks, fullVersion)
 		},
+	}
+	if enabled, _ := strconv.ParseBool(strings.TrimSpace(os.Getenv("FLYX_AUDIT_ENABLED"))); enabled {
+		p.startConnectionAudit = func(ctx context.Context) {
+			if err := service.StartConnectionAuditReporter(ctx, config.Addr, config.Secret); err != nil {
+				logger.Default().Warnf("connection audit reporter unavailable: %v", err)
+			}
+		}
 	}
 	if err := svc.Run(p); err != nil {
 		logger.Default().Fatal(err)

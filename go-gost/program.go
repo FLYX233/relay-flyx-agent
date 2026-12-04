@@ -34,12 +34,13 @@ type reporter interface {
 }
 
 type program struct {
-	startReporter     func() reporter
-	reporter          reporter
-	srvApi            service.Service
-	srvMetrics        service.Service
-	srvProfiling      *http.Server
-	profilingListener net.Listener
+	startConnectionAudit func(context.Context)
+	startReporter        func() reporter
+	reporter             reporter
+	srvApi               service.Service
+	srvMetrics           service.Service
+	srvProfiling         *http.Server
+	profilingListener    net.Listener
 
 	cancel  context.CancelFunc
 	stopped bool
@@ -89,14 +90,18 @@ func (p *program) Start() (err error) {
 		logger.Default().Errorf("skip service at startup: %v", e)
 	}
 
+	ctx, cancel := context.WithCancel(context.Background())
+	if p.startConnectionAudit != nil {
+		p.startConnectionAudit(ctx)
+	}
 	if err := p.run(cfg); err != nil {
+		cancel()
 		return err
 	}
 
 	config.Set(cfg)
 	socket.EnableConfigPersist()
 
-	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, syscall.SIGHUP)

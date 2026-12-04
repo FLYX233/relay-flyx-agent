@@ -13,9 +13,10 @@ import (
 )
 
 type metadata struct {
-	readTimeout   time.Duration
-	proxyProtocol int
-	httpKeepalive bool
+	readTimeout     time.Duration
+	proxyProtocol   int
+	httpKeepalive   bool
+	connectionAudit bool
 
 	sniffing                    bool
 	sniffingTimeout             time.Duration
@@ -42,6 +43,7 @@ func (h *forwardHandler) parseMetadata(md mdata.Metadata) (err error) {
 	h.md.proxyProtocol = mdutil.GetInt(md, "proxyProtocol")
 
 	h.md.httpKeepalive = mdutil.GetBool(md, "http.keepalive")
+	h.md.connectionAudit = mdutil.GetBool(md, "connectionAudit")
 
 	h.md.sniffing = mdutil.GetBool(md, "sniffing")
 	h.md.sniffingTimeout = mdutil.GetDuration(md, "sniffing.timeout")
