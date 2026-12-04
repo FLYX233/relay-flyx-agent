@@ -20,6 +20,8 @@ type event struct {
 	Source      string `json:"source"`
 	Destination string `json:"destination"`
 	At          int64  `json:"at"`
+	TunnelID    int64  `json:"tunnelId,omitempty"`
+	Origin      string `json:"origin,omitempty"`
 }
 
 // Observe records a successful TCP dial or the first successful UDP write.
@@ -30,13 +32,20 @@ func Observe(service, protocol string, listener net.Addr, conn net.Conn) net.Con
 		return conn
 	}
 	ingress, ingressOK := address(listener)
-	src, srcOK := address(conn.LocalAddr())
-	dst, dstOK := address(conn.RemoteAddr())
-	if !ingressOK || !srcOK || !dstOK || src.Addr().IsUnspecified() || dst.Addr().IsUnspecified() {
+	if !ingressOK {
 		return conn
 	}
-	entry := event{Service: service, Protocol: protocol, IngressPort: ingress.Port(), Source: src.String(), Destination: dst.String()}
-	if protocol == "udp" {
+	return r.observe(event{Service: service, Protocol: protocol, IngressPort: ingress.Port()}, conn)
+}
+
+func (r *reporter) observe(entry event, conn net.Conn) net.Conn {
+	src, srcOK := address(conn.LocalAddr())
+	dst, dstOK := address(conn.RemoteAddr())
+	if !srcOK || !dstOK || src.Addr().IsUnspecified() || dst.Addr().IsUnspecified() {
+		return conn
+	}
+	entry.Source, entry.Destination = src.String(), dst.String()
+	if entry.Protocol == "udp" {
 		return &observedUDPConn{Conn: conn, reporter: r, entry: entry}
 	}
 	r.enqueue(entry)

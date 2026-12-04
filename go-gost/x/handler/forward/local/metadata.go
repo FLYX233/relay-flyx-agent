@@ -4,6 +4,7 @@ import (
 	"crypto"
 	"crypto/tls"
 	"crypto/x509"
+	"strconv"
 	"time"
 
 	"github.com/go-gost/core/bypass"
@@ -17,6 +18,8 @@ type metadata struct {
 	proxyProtocol   int
 	httpKeepalive   bool
 	connectionAudit bool
+	auditOriginNode int64
+	auditTunnelID   int64
 
 	sniffing                    bool
 	sniffingTimeout             time.Duration
@@ -44,6 +47,8 @@ func (h *forwardHandler) parseMetadata(md mdata.Metadata) (err error) {
 
 	h.md.httpKeepalive = mdutil.GetBool(md, "http.keepalive")
 	h.md.connectionAudit = mdutil.GetBool(md, "connectionAudit")
+	h.md.auditOriginNode, _ = strconv.ParseInt(mdutil.GetString(md, "auditOriginNode"), 10, 64)
+	h.md.auditTunnelID, _ = strconv.ParseInt(mdutil.GetString(md, "auditTunnelId"), 10, 64)
 
 	h.md.sniffing = mdutil.GetBool(md, "sniffing")
 	h.md.sniffingTimeout = mdutil.GetDuration(md, "sniffing.timeout")

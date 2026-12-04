@@ -19,12 +19,13 @@ import (
 const batchSize = 128
 
 type reporter struct {
-	endpoint string
-	secret   string
-	crypto   *crypto.AESCrypto
-	client   *http.Client
-	queue    chan event
-	dropped  atomic.Uint64
+	endpoint     string
+	secret       string
+	crypto       *crypto.AESCrypto
+	tunnelCrypto *crypto.AESCrypto
+	client       *http.Client
+	queue        chan event
+	dropped      atomic.Uint64
 }
 
 func Start(ctx context.Context, endpoint, secret string) error {
@@ -36,8 +37,12 @@ func Start(ctx context.Context, endpoint, secret string) error {
 	if err != nil {
 		return err
 	}
+	tunnelCipher, err := crypto.NewAESCrypto("flyx-tunnel-audit-v1\x00" + secret)
+	if err != nil {
+		return err
+	}
 	r := &reporter{
-		endpoint: endpoint, secret: secret, crypto: cipher, queue: make(chan event, 2048),
+		endpoint: endpoint, secret: secret, crypto: cipher, tunnelCrypto: tunnelCipher, queue: make(chan event, 2048),
 		client: &http.Client{
 			Timeout:       5 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

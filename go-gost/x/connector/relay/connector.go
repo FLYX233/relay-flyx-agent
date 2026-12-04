@@ -11,6 +11,7 @@ import (
 	md "github.com/go-gost/core/metadata"
 	"github.com/go-gost/relay"
 	ctxvalue "github.com/go-gost/x/ctx"
+	"github.com/go-gost/x/internal/connectionaudit"
 	relay_util "github.com/go-gost/x/internal/util/relay"
 	"github.com/go-gost/x/registry"
 )
@@ -101,6 +102,10 @@ func (c *relayConnector) Connect(ctx context.Context, conn net.Conn, network, ad
 			return nil, err
 		}
 		req.Features = append(req.Features, af)
+	}
+
+	if origin := connectionaudit.OriginFeature(ctx); origin != nil {
+		req.Features = append(req.Features, origin)
 	}
 
 	if c.md.noDelay {
