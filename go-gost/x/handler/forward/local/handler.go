@@ -15,6 +15,7 @@ import (
 	"github.com/go-gost/core/observer/stats"
 	"github.com/go-gost/core/recorder"
 	ctxvalue "github.com/go-gost/x/ctx"
+	"github.com/go-gost/x/internal/connectionaudit"
 	xnet "github.com/go-gost/x/internal/net"
 	"github.com/go-gost/x/internal/net/proxyproto"
 	"github.com/go-gost/x/internal/util/forwarder"
@@ -106,6 +107,11 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		network = "udp"
 	}
 	ro.Network = network
+	var audit bool
+	if h.md.connectionAudit {
+		options := h.options.Router.Options()
+		audit = options != nil && options.Chain == nil
+	}
 
 	pStats := xstats.Stats{}
 	conn = stats_wrapper.WrapConn(conn, &pStats)
@@ -142,6 +148,9 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 			var buf bytes.Buffer
 			cc, err := h.options.Router.Dial(ctxvalue.ContextWithBuffer(ctx, &buf), "tcp", address)
 			ro.Route = buf.String()
+			if audit && err == nil {
+				cc = connectionaudit.Observe(h.options.Service, "tcp", conn.LocalAddr(), cc)
+			}
 			return cc, err
 		}
 		sniffer := &forwarder.Sniffer{
@@ -253,6 +262,9 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		}
 		defer cc.Close()
 
+		if audit {
+			cc = connectionaudit.Observe(h.options.Service, network, conn.LocalAddr(), cc)
+		}
 		cc = proxyproto.WrapClientConn(h.md.proxyProtocol, conn.RemoteAddr(), conn.LocalAddr(), cc)
 
 		if err := xnet.Transport(conn, cc); err != nil {
