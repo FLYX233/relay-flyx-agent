@@ -107,10 +107,14 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		network = "udp"
 	}
 	ro.Network = network
-	var audit bool
-	if h.md.connectionAudit {
-		options := h.options.Router.Options()
-		audit = options != nil && options.Chain == nil
+	options := h.options.Router.Options()
+	audit := h.md.connectionAudit && options != nil && options.Chain == nil
+	auditTunnel := h.md.auditOriginNode > 0 && h.md.auditTunnelID > 0 && options != nil && options.Chain != nil
+	auditContext := func(ctx context.Context, network, target string) context.Context {
+		if auditTunnel {
+			return connectionaudit.WithOrigin(ctx, h.md.auditOriginNode, h.md.auditTunnelID, h.options.Service, network, target, conn.LocalAddr())
+		}
+		return ctx
 	}
 
 	pStats := xstats.Stats{}
@@ -146,7 +150,7 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 
 		dial := func(ctx context.Context, network, address string) (net.Conn, error) {
 			var buf bytes.Buffer
-			cc, err := h.options.Router.Dial(ctxvalue.ContextWithBuffer(ctx, &buf), "tcp", address)
+			cc, err := h.options.Router.Dial(auditContext(ctxvalue.ContextWithBuffer(ctx, &buf), "tcp", address), "tcp", address)
 			ro.Route = buf.String()
 			if audit && err == nil {
 				cc = connectionaudit.Observe(h.options.Service, "tcp", conn.LocalAddr(), cc)
@@ -242,7 +246,8 @@ func (h *forwardHandler) Handle(ctx context.Context, conn net.Conn, opts ...hand
 		ro.Host = addr
 
 		var buf bytes.Buffer
-		cc, err = h.options.Router.Dial(ctxvalue.ContextWithBuffer(ctx, &buf), network, addr)
+		dialCtx := auditContext(ctxvalue.ContextWithBuffer(ctx, &buf), network, addr)
+		cc, err = h.options.Router.Dial(dialCtx, network, addr)
 		ro.Route = buf.String()
 		if err != nil {
 			// Mark node as failed for future selections

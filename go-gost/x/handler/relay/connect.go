@@ -17,6 +17,7 @@ import (
 	"github.com/go-gost/relay"
 	xbypass "github.com/go-gost/x/bypass"
 	ctxvalue "github.com/go-gost/x/ctx"
+	"github.com/go-gost/x/internal/connectionaudit"
 	xnet "github.com/go-gost/x/internal/net"
 	serial "github.com/go-gost/x/internal/util/serial"
 	"github.com/go-gost/x/internal/util/sniffing"
@@ -113,6 +114,11 @@ func (h *relayHandler) handleConnect(ctx context.Context, conn net.Conn, network
 		return err
 	}
 	defer cc.Close()
+	if h.md.auditTunnelExit {
+		if options := h.options.Router.Options(); options != nil && options.Chain == nil {
+			cc = connectionaudit.ObserveTunnel(ctx, h.md.auditTunnelID, network, cc)
+		}
+	}
 
 	if h.md.noDelay {
 		if _, err := resp.WriteTo(conn); err != nil {

@@ -17,6 +17,7 @@ import (
 	"github.com/go-gost/core/recorder"
 	"github.com/go-gost/relay"
 	ctxvalue "github.com/go-gost/x/ctx"
+	"github.com/go-gost/x/internal/connectionaudit"
 	stats_util "github.com/go-gost/x/internal/util/stats"
 	tls_util "github.com/go-gost/x/internal/util/tls"
 	rate_limiter "github.com/go-gost/x/limiter/rate"
@@ -159,7 +160,14 @@ func (h *relayHandler) Handle(ctx context.Context, conn net.Conn, opts ...handle
 	}
 
 	req := relay.Request{}
-	if _, err := req.ReadFrom(conn); err != nil {
+	var origin string
+	if h.md.auditTunnelID > 0 {
+		var err error
+		origin, err = connectionaudit.ReadOrigin(&req, conn)
+		if err != nil {
+			return err
+		}
+	} else if _, err := req.ReadFrom(conn); err != nil {
 		return err
 	}
 
@@ -225,6 +233,9 @@ func (h *relayHandler) Handle(ctx context.Context, conn net.Conn, opts ...handle
 
 	switch req.Cmd & relay.CmdMask {
 	case 0, relay.CmdConnect:
+		if origin != "" {
+			ctx = connectionaudit.WithTunnelTag(ctx, origin)
+		}
 		return h.handleConnect(ctx, conn, network, address, ro, log)
 	case relay.CmdBind:
 		return h.handleBind(ctx, conn, network, address, log)

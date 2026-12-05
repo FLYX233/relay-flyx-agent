@@ -4,6 +4,7 @@ import (
 	"crypto"
 	"crypto/tls"
 	"crypto/x509"
+	"strconv"
 	"time"
 
 	"github.com/go-gost/core/bypass"
@@ -14,11 +15,13 @@ import (
 )
 
 type metadata struct {
-	readTimeout time.Duration
-	enableBind  bool
-	noDelay     bool
-	hash        string
-	muxCfg      *mux.Config
+	readTimeout     time.Duration
+	enableBind      bool
+	noDelay         bool
+	hash            string
+	auditTunnelID   int64
+	auditTunnelExit bool
+	muxCfg          *mux.Config
 
 	observerPeriod       time.Duration
 	observerResetTraffic bool
@@ -46,6 +49,8 @@ func (h *relayHandler) parseMetadata(md mdata.Metadata) (err error) {
 	h.md.enableBind = mdutil.GetBool(md, "bind")
 	h.md.noDelay = mdutil.GetBool(md, "nodelay")
 	h.md.hash = mdutil.GetString(md, "hash")
+	h.md.auditTunnelID, _ = strconv.ParseInt(mdutil.GetString(md, "auditTunnelId"), 10, 64)
+	h.md.auditTunnelExit = mdutil.GetBool(md, "auditTunnelExit")
 
 	h.md.muxCfg = &mux.Config{
 		Version:           mdutil.GetInt(md, "mux.version"),
